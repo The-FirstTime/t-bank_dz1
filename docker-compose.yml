@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  ttp:
+    build: .
+    container_name: ttp
+    command: python worker.py --rank 0 --role ttp call src.tasks.mpc:ttp
+    environment:
+      - LOGLEVEL=INFO
+      - PYTHONUNBUFFERED=1
+      - WORLD_SIZE=3
+      - MASTER_ADDR=ttp
+      - MASTER_PORT=29500
+    restart: unless-stopped
+
+  worker1:
+    build: .
+    container_name: worker1
+    command: python worker.py --role worker1 --rank 1 call src.tasks.mpc:linreg_dataaug
+    depends_on:
+      - ttp
+    environment:
+      - MASTER_ADDR=ttp
+      - MASTER_PORT=29500
+      - WORLD_SIZE=3
+      - RANK=1
+      - PRECISION=16
+      - EPOCHS=30
+      - LOGLEVEL=INFO
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./data/worker1:/data/linreg
+
+  worker2:
+    build: .
+    container_name: worker2
+    command: python worker.py --role worker2 --rank 2 call src.tasks.mpc:linreg_dataaug
+    depends_on:
+      - ttp
+    environment:
+      - MASTER_ADDR=ttp
+      - MASTER_PORT=29500
+      - WORLD_SIZE=3
+      - RANK=2
+      - PRECISION=16
+      - EPOCHS=30
+      - LOGLEVEL=INFO
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./data/worker2:/data/linreg
